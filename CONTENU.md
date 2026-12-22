@@ -42,8 +42,7 @@ La photo apparaît très floue et devient nette à la fin du chrono. Elle n'est 
 ## 🍷 Mode adultes — `programme-adultes.json`
 Épreuves : blind test adultes → quiz de Noël → bébé mystère. Pas de finale ni de box : on termine sur la
 gagnante (femmes) et le gagnant (hommes).
-- **Quiz de Noël** (`quiz-noel.json`) : 8 questions de culture de Noël, jouables telles quelles. Remplace-les par
-  des questions sur la famille si tu veux.
+- **Quiz de Noël** (`quiz-noel.json`) : 8 questions sur la famille.
 - **Bébé mystère** (`bebe-mystere.json`) : photos de bébé des adultes dans `public/photos/bebe/`, nommées
   rempli : 12 photos, nommées par le prénom du bébé (= la bonne réponse).
 

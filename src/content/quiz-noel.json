@@ -2,47 +2,87 @@
   "id": "quiz-noel",
   "type": "quiz",
   "title": "Quiz de Noël",
-  "rules": "Des questions sur Noël et la famille. Réponds vite : plus tu es rapide, plus tu gagnes de points !",
+  "rules": "Des questions sur la famille. Réponds vite : plus tu es rapide, plus tu gagnes de points !",
   "timeLimitMs": 20000,
   "questions": [
     {
-      "text": "Dans quel pays est née la tradition du sapin de Noël décoré ?",
-      "choices": ["Suède", "Angleterre", "Allemagne", "Canada"],
+      "text": "Quel est le nom de l'ex de Yen ?",
+      "choices": [
+        "Ines",
+        "Mathilde",
+        "Nitara",
+        "Ong"
+      ],
       "correct": 2
     },
     {
-      "text": "Combien de rennes tirent le traîneau du Père Noël, Rudolph compris ?",
-      "choices": ["6", "9", "8", "12"],
-      "correct": 1
-    },
-    {
-      "text": "En quelle année est sorti « Le Père Noël est une ordure » ?",
-      "choices": ["1979", "1986", "1990", "1982"],
-      "correct": 3
-    },
-    {
-      "text": "Dans « Maman, j'ai raté l'avion », où part la famille ?",
-      "choices": ["Paris", "Londres", "Rome", "New York"],
+      "text": "Quel est le nom du mec qui voulait sortir avec Angel ?",
+      "choices": [
+        "Jean-Luc",
+        "Baptiste",
+        "Florian",
+        "Lionel"
+      ],
       "correct": 0
     },
     {
-      "text": "Quelle marque a popularisé le Père Noël rouge et blanc dans ses pubs des années 1930 ?",
-      "choices": ["Pepsi", "Coca-Cola", "Orangina", "Schweppes"],
-      "correct": 1
-    },
-    {
-      "text": "Quel pays offre chaque année le grand sapin de Trafalgar Square, à Londres ?",
-      "choices": ["Danemark", "Finlande", "Islande", "Norvège"],
+      "text": "Quel est le nom de l'ex de Victoria ?",
+      "choices": [
+        "Ken",
+        "Mamadou",
+        "Valentin",
+        "Ryu"
+      ],
       "correct": 3
     },
     {
-      "text": "Que fête-t-on le 6 décembre dans l'est de la France ?",
-      "choices": ["L'Épiphanie", "La Sainte-Lucie", "La Saint-Nicolas", "La Chandeleur"],
+      "text": "Avec quelle paire de souliers Mickael est venu chercher Victoria ?",
+      "choices": [
+        "Mocassins",
+        "Tongs",
+        "Chaussures de sport",
+        "Chaussures de ville"
+      ],
+      "correct": 1
+    },
+    {
+      "text": "Quel est le plat de la vidéo « Que penses-tu de ma recette ? » ?",
+      "choices": [
+        "Pâtes gruyère",
+        "Riz steak",
+        "Moo avec de l'eau et du jambon",
+        "Moo cré"
+      ],
+      "correct": 3
+    },
+    {
+      "text": "En quelle année Yen et Nyeti se sont mariés ?",
+      "choices": [
+        "2005",
+        "2008",
+        "2010",
+        "2011"
+      ],
       "correct": 2
     },
     {
-      "text": "Combien de desserts compte la tradition provençale de Noël ?",
-      "choices": ["13", "7", "10", "12"],
+      "text": "Avec qui maman a pleuré sur le balcon à l'hôtel ?",
+      "choices": [
+        "Yen",
+        "Pops",
+        "Papa",
+        "Anthony"
+      ],
+      "correct": 1
+    },
+    {
+      "text": "Comment Angel a-t-elle nommé son nouveau bijou lors de l'un de ses derniers lives ?",
+      "choices": [
+        "Nitara",
+        "Anthony",
+        "Victoria",
+        "Ong"
+      ],
       "correct": 0
     }
   ]

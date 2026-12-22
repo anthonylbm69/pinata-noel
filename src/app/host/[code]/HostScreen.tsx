@@ -91,6 +91,8 @@ export default function HostScreen({ code }: { code: string }) {
   const phase = state.game.phase;
   return (
     <div className="relative min-h-dvh">
+      {/* Écran peu haut (PC zoomé, 720p) : tout rétrécit en proportion pour que les 4 réponses restent visibles. */}
+      <style>{"html{font-size:min(16px,1.75vh)}"}</style>
       {state.game.isTest && (
         <span className="absolute top-3 left-3 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-white/60">
           TEST
