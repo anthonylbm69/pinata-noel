@@ -6,34 +6,59 @@
   "timeLimitMs": 20000,
   "questions": [
     {
-      "text": "Qui est ce bébé ?",
-      "image": "/photos/quiestce/01.jpg",
-      "choices": ["Tonton", "Maman", "Papi", "Tata"],
-      "correct": 0
-    },
-    {
-      "text": "Qui est ce bébé ?",
-      "image": "/photos/quiestce/02.jpg",
-      "choices": ["Papa", "Mamie", "Tonton", "Tata"],
-      "correct": 1
-    },
-    {
       "text": "Qui est sur cette photo ?",
-      "image": "/photos/quiestce/03.jpg",
-      "choices": ["Maman", "Papa", "Papi", "Tonton"],
+      "image": "/photos/quiestce/vic.jpeg",
+      "choices": [
+        "Yen",
+        "Papi",
+        "Vic",
+        "Angel"
+      ],
       "correct": 2
     },
     {
       "text": "Qui est sur cette photo ?",
-      "image": "/photos/quiestce/04.jpg",
-      "choices": ["Tata", "Tonton", "Maman", "Mamie"],
+      "image": "/photos/quiestce/mami.jpeg",
+      "choices": [
+        "Mami",
+        "Angel",
+        "Yen",
+        "Vic"
+      ],
+      "correct": 0
+    },
+    {
+      "text": "Qui est sur cette photo ?",
+      "image": "/photos/quiestce/angel.jpeg",
+      "choices": [
+        "Mami",
+        "Vic",
+        "Yen",
+        "Angel"
+      ],
       "correct": 3
     },
     {
-      "text": "Qui est ce bébé ?",
-      "image": "/photos/quiestce/05.jpg",
-      "choices": ["Papi", "Tata", "Papa", "Maman"],
+      "text": "Qui est sur cette photo ?",
+      "image": "/photos/quiestce/papi.jpeg",
+      "choices": [
+        "Vic",
+        "Papi",
+        "Yen",
+        "Mami"
+      ],
       "correct": 1
+    },
+    {
+      "text": "Qui est sur cette photo ?",
+      "image": "/photos/quiestce/yen.jpeg",
+      "choices": [
+        "Papi",
+        "Angel",
+        "Yen",
+        "Vic"
+      ],
+      "correct": 2
     }
   ]
 }

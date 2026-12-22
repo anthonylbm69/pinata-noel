@@ -36,8 +36,7 @@ Points : le plus proche sans dépasser 1000, puis 700, 500, 350, 250, 150, 100 ;
 Même prix proposé = mêmes points (deux 1ers ex aequo ont 1000 chacun, le suivant 700).
 
 ## 🕵️ Qui est-ce ? — `quiestce.json`
-1. Mets les photos dans `public/photos/quiestce/`, nommées avec le prénom (comme le bébé mystère).
-2. Les réponses seront faites à partir des noms de fichiers (ceux écrits dans le JSON sont des exemples).
+Rempli : 5 photos dans `public/photos/quiestce/`, nommées par la personne (= la bonne réponse).
 La photo apparaît très floue et devient nette à la fin du chrono. Elle n'est affichée que sur la télé.
 
 ## 🍷 Mode adultes — `programme-adultes.json`

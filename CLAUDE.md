@@ -116,9 +116,9 @@ Vercel : importer le dépôt, ajouter les 3 variables d'environnement, déployer
 - [x] V1 (cible : dimanche 22/11) — sessions, lobby QR, quiz Kahoot complet, résultats, classement cumulé,
       reconnexion, bots, plan B (points à la main, relancer une question), lien animateur.
 - [x] Autres épreuves : blind test, mémoire 10 objets, juste prix, qui est-ce (testé avec bots le 21/11).
-- [x] Blind test rempli (10 enfants, 7 adultes dans `blindtest-adultes.json`, pas encore branché).
-- [ ] **Contenu à fournir par Anthony** : photos du qui est-ce + prénoms,
-      vérifier les prix du juste prix (voir `CONTENU.md`).
+- [x] Blind test rempli (10 enfants, 7 adultes dans `blindtest-adultes.json`).
+- [x] Qui est-ce enfants rempli (5 photos : Vic, Mami, Angel, Papi, Yen).
+- [ ] **À vérifier par Anthony** : les prix du juste prix (voir `CONTENU.md`).
 - [x] Finale 20 boutons / 6 bombes : dernier survivant +3000, dernier éliminé +1500, le dernier du classement
       commence (règles validées par Anthony).
 - [x] Écran des box (numéros 1–7 uniquement, l'animateur peut choisir à la place d'un joueur).
