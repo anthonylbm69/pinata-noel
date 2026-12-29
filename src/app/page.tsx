@@ -92,6 +92,9 @@ export default function Home() {
           </Link>
         </section>
       </div>
+      <Link href="/admin" className="text-xgrey underline underline-offset-4">
+        Espace admin : créer un quiz
+      </Link>
     </main>
   );
 }

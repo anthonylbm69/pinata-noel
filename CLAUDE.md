@@ -77,6 +77,20 @@ Fonctions SQL : `open_question` (durée par épreuve), `open_intro`, `close_ques
 bombe, élimination et bonus sous verrou), `server_now_ms`, `bump_game`. Classement = somme `answers.points` + `adjustments.points` (calculé dans
 `buildState`, jamais stocké).
 
+### Espace admin (`/admin`) — quiz personnalisés
+- **Un seul compte**, pas d'inscription : mot de passe dans `ADMIN_PASSWORD` (`.env.local` + Vercel), cookie signé
+  30 jours (`src/lib/admin-auth.ts`), blocage 15 min après 10 essais ratés par adresse. Changer le mot de passe
+  déconnecte partout.
+- Quiz stockés dans `quizzes` (Postgres), mêmes types d'épreuve que `src/content`. Format, nettoyage et liste des
+  points à compléter : `src/lib/quiz.ts` (partagé avec le navigateur : **ne jamais y importer `content.ts`**).
+- Lancer un quiz (`POST /api/games` avec `quizId`, admin seulement) copie le quiz dans `game_secrets.programme`
+  (`games.quiz_id = 'custom'`) : le modifier ou le supprimer ensuite ne change pas les parties créées.
+  Toujours passer par `programmeOf(game)`, jamais `getProgramme(game.quiz_id)`.
+- Musiques / photos : envoyées directement du navigateur à Supabase Storage (bucket public `quiz-media`, noms
+  aléatoires, 20 Mo max) avec une autorisation signée ; photos réduites en JPEG 1600 px, sans infos GPS. Les
+  fichiers ne sont pas effacés quand on supprime un quiz.
+- Base : `supabase/admin.sql`, additif, appliqué par `npm run db:admin` (ne supprime jamais rien).
+
 ### Fichiers clés
 - `src/lib/game-server.ts` — chargement partie, auth animateur/joueur, `buildState` (état envoyé aux clients ;
   la bonne réponse n'est envoyée qu'en phase `results`).
@@ -124,7 +138,8 @@ Vercel : importer le dépôt, ajouter les 3 variables d'environnement, déployer
 - [x] Écran des box (numéros 1–7 uniquement, l'animateur peut choisir à la place d'un joueur).
 - [x] Mode adultes (camp F / H à l'inscription, 2 classements, gagnante + gagnant). Bébé mystère rempli (12 photos). Quiz de Noël
       rempli avec 8 questions sur la famille (fournies par Anthony).
-- [ ] Admin : liste/suppression des parties de test, saut de phase.
+- [x] Espace admin : créer, modifier, dupliquer, tester et lancer ses propres quiz.
+- [ ] Admin : liste/suppression des parties de test.
 - [ ] Mise en ligne + répétition générale avec 5–6 vrais téléphones (Wi-Fi **et** 4G, tests de casse).
 
 ## Pièges déjà rencontrés (test du 21/11)

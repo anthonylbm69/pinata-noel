@@ -4,8 +4,8 @@
 // Juste prix : « choice » est le prix proposé (euros) ; les points sont
 // distribués à la fermeture de la question (close_price_question).
 import { supabaseAdmin } from "@/lib/supabase-admin";
-import { assertPlayer, getGame } from "@/lib/game-server";
-import { getProgramme, isPrice } from "@/lib/content";
+import { assertPlayer, getGame, programmeOf } from "@/lib/game-server";
+import { isPrice } from "@/lib/content";
 import { handle, ok, readJson, HttpError } from "@/lib/http";
 
 const REASONS: Record<string, string> = {
@@ -24,7 +24,7 @@ export const POST = handle(async (req: Request, ctx: { params: Promise<{ code: s
   const player = await assertPlayer(game, body.playerId, body.token);
 
   const qi = Number(body.questionIndex);
-  const src = getProgramme(game.quiz_id).flat[qi]?.q;
+  const src = (await programmeOf(game)).flat[qi]?.q;
   const choice = Number(body.choice);
   if (!src || !Number.isInteger(choice) || choice < 0) throw new HttpError(400, "Réponse invalide");
   if (isPrice(src) ? choice > MAX_PRICE : choice >= src.choices.length) throw new HttpError(400, "Réponse invalide");

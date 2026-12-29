@@ -19,7 +19,9 @@ if (!url) {
 
 const force = process.argv.includes("--force");
 const schemaPath = fileURLToPath(new URL("../supabase/schema.sql", import.meta.url));
-const sql = readFileSync(schemaPath, "utf8");
+const adminPath = fileURLToPath(new URL("../supabase/admin.sql", import.meta.url));
+// admin.sql recrée ce dont l'espace admin a besoin (les quiz créés sont conservés).
+const sql = readFileSync(schemaPath, "utf8") + "\n" + readFileSync(adminPath, "utf8");
 
 const client = new pg.Client({ connectionString: url, ssl: { rejectUnauthorized: false } });
 

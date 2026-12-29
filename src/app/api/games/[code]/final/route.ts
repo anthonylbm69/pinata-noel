@@ -1,8 +1,7 @@
 // POST /api/games/:code/final — un joueur appuie sur un bouton de la finale.
 // Tout (tour, bouton déjà pris, bombe, élimination, points) est vérifié par la base.
 import { supabaseAdmin } from "@/lib/supabase-admin";
-import { assertPlayer, getGame } from "@/lib/game-server";
-import { getProgramme } from "@/lib/content";
+import { assertPlayer, getGame, programmeOf } from "@/lib/game-server";
 import { handle, ok, readJson, HttpError } from "@/lib/http";
 
 const REASONS: Record<string, string> = {
@@ -17,7 +16,7 @@ export const POST = handle(async (req: Request, ctx: { params: Promise<{ code: s
   const body = await readJson<{ playerId?: string; token?: string; idx?: number }>(req);
   const game = await getGame(code);
   const player = await assertPlayer(game, body.playerId, body.token);
-  const final = getProgramme(game.quiz_id).final;
+  const final = (await programmeOf(game)).final;
   const idx = Number(body.idx);
   if (!final || !Number.isInteger(idx)) throw new HttpError(400, "Bouton invalide");
 

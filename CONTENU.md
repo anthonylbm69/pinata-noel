@@ -11,6 +11,10 @@ Il liste les fichiers manquants et les erreurs (mauvaise réponse hors des choix
 > Dans les questions à 4 choix, `"correct"` est la **position** de la bonne réponse : `0` = 1er choix (▲ rouge),
 > `1` = 2e (◆ bleu), `2` = 3e (● vert), `3` = 4e (■ jaune). Pense à varier la position.
 
+## ✨ Le plus simple : créer un quiz depuis le site
+Ouvre `/admin`, connecte-toi, puis pars d'un quiz vide ou d'une copie du jeu enfants / adultes. Musiques et photos
+s'envoient depuis la page. Les fichiers ci-dessous ne servent qu'aux deux jeux de base.
+
 ## 🧠 Quiz sur tonton — `quiz-tonton.json`
 Déjà rempli et validé.
 

@@ -1,6 +1,6 @@
 // Logique de partie côté serveur : chargement, authentification, état.
 import { supabaseAdmin } from "./supabase-admin";
-import { getProgramme, isPrice, setOf, startsNewSet } from "./content";
+import { flatten, getProgramme, isPrice, setOf, startsNewSet, type LoadedProgramme } from "./content";
 import { HttpError } from "./http";
 import type {
   BoxesState,
@@ -14,6 +14,7 @@ import type {
   PublicQuestion,
   PublicRound,
   ResultLine,
+  Round,
 } from "./types";
 
 export interface GameRow {
@@ -65,6 +66,27 @@ export async function getGame(code: string): Promise<GameRow> {
   if (error) throw error;
   if (!data) throw new HttpError(404, "Partie introuvable");
   return data as GameRow;
+}
+
+/** Quiz personnalisé : copie figée au lancement (game_secrets.programme). */
+export const CUSTOM_QUIZ = "custom";
+export type CustomProgramme = { title: string; rounds: Round[]; final: LoadedProgramme["final"]; boxes: number };
+const customCache = new Map<string, LoadedProgramme>();
+
+/** Programme joué par cette partie : fichier src/content, ou quiz créé dans /admin. */
+export async function programmeOf(game: GameRow): Promise<LoadedProgramme> {
+  if (game.quiz_id !== CUSTOM_QUIZ) return getProgramme(game.quiz_id);
+  const hit = customCache.get(game.id);
+  if (hit) return hit;
+  const { data, error } = await supabaseAdmin().from("game_secrets").select("programme").eq("game_id", game.id).maybeSingle();
+  if (error) throw error;
+  const p = data?.programme as CustomProgramme | null | undefined;
+  if (!p) throw new HttpError(404, "Le quiz de cette partie est introuvable");
+  const loaded = flatten({ ...p, id: CUSTOM_QUIZ, rounds: p.rounds.map((r) => r.id), roundList: p.rounds });
+  // La copie ne change jamais : on peut la garder en mémoire.
+  if (customCache.size >= 50) customCache.clear();
+  customCache.set(game.id, loaded);
+  return loaded;
 }
 
 export async function assertHost(game: GameRow, token: unknown) {
@@ -185,7 +207,7 @@ export async function buildState(
   viewer: { role: "host" } | { role: "player"; playerId: string },
 ): Promise<GameState> {
   const db = supabaseAdmin();
-  const prog = getProgramme(game.quiz_id);
+  const prog = await programmeOf(game);
   const inFinal = game.phase === "final" || game.phase === "boxes" || game.phase === "end";
   const inBoxes = game.phase === "boxes" || game.phase === "end";
 

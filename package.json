@@ -9,6 +9,7 @@
     "lint": "eslint",
     "db:push": "node --env-file=.env.local scripts/db-push.mjs",
     "db:functions": "node --env-file=.env.local scripts/db-functions.mjs",
+    "db:admin": "node --env-file=.env.local scripts/db-admin.mjs",
     "check:content": "node scripts/check-content.mjs"
   },
   "dependencies": {

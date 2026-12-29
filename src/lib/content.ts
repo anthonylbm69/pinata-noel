@@ -22,6 +22,9 @@ const PROGRAMMES: Record<string, Programme> = {
   [programmeAdultes.id]: programmeAdultes as Programme,
 };
 
+/** Finale des quiz personnalisés : mêmes règles que celle des enfants. */
+export const DEFAULT_FINAL = (programmeEnfants as Programme).final!;
+
 export const DEFAULT_PROGRAMME_ID = programmeEnfants.id;
 /** Programme joué selon le mode choisi à la création de la partie. */
 export const programmeIdFor = (mode: "enfants" | "adultes") =>
@@ -46,9 +49,16 @@ export function getProgramme(id: string): LoadedProgramme {
     if (!r) throw new Error(`Épreuve inconnue : ${rid}`);
     return r;
   });
+  const loaded = flatten({ ...p, roundList });
+  cache.set(id, loaded);
+  return loaded;
+}
+
+/** Met toutes les questions à plat (index global) dans l'ordre des épreuves. */
+export function flatten(p: Programme & { roundList: Round[] }): LoadedProgramme {
   const flat: FlatQuestion[] = [];
   const firstOfRound: number[] = [];
-  roundList.forEach((r, roundIndex) => {
+  p.roundList.forEach((r, roundIndex) => {
     firstOfRound.push(flat.length);
     r.questions.forEach((q, indexInRound) =>
       flat.push({
@@ -60,9 +70,7 @@ export function getProgramme(id: string): LoadedProgramme {
       }),
     );
   });
-  const loaded = { ...p, roundList, flat, firstOfRound };
-  cache.set(id, loaded);
-  return loaded;
+  return { ...p, flat, firstOfRound };
 }
 
 /** Mémoire : série d'objets d'une question (0 par défaut). */

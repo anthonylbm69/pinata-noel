@@ -1,8 +1,8 @@
 // POST /api/games/:code/host — actions de l'animateur (télé).
 // Toutes les actions exigent le jeton animateur.
 import { supabaseAdmin } from "@/lib/supabase-admin";
-import { assertHost, bump, computeLeaderboard, getGame, pickBox, type GameRow } from "@/lib/game-server";
-import { PRICE_SCALE, getProgramme, isPrice, startsNewSet, type LoadedProgramme } from "@/lib/content";
+import { assertHost, bump, computeLeaderboard, getGame, pickBox, programmeOf, type GameRow } from "@/lib/game-server";
+import { PRICE_SCALE, isPrice, startsNewSet, type LoadedProgramme } from "@/lib/content";
 import { handle, ok, readJson, HttpError } from "@/lib/http";
 
 type Body = {
@@ -127,7 +127,7 @@ export const POST = handle(async (req: Request, ctx: { params: Promise<{ code: s
   const game = await getGame(code);
   await assertHost(game, body.token);
   const db = supabaseAdmin();
-  const prog = getProgramme(game.quiz_id);
+  const prog = await programmeOf(game);
 
   if (NAV_ACTIONS.has(body.action ?? "") && body.at !== undefined && body.at !== `${game.phase}:${game.question_index}`) {
     return ok({ ok: false, stale: true });
