@@ -3,9 +3,10 @@
 // (4 boutons ou prix), résultat, classement, finale, box, fin.
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ANSWER_STYLES, Avatar, Shape, formatPoints } from "@/components/ui";
+import { ANSWER_STYLES, Avatar, Shape, formatAnswer, formatPoints } from "@/components/ui";
 import { playerStore, type PlayerAuth } from "@/lib/storage";
 import { postJson, useGameState, useRemaining, type Auth } from "@/hooks/useGameState";
+import { useTheme } from "@/hooks/useTheme";
 import type { GameState } from "@/lib/types";
 
 const ROUND_ICONS: Record<string, string> = {
@@ -14,6 +15,8 @@ const ROUND_ICONS: Record<string, string> = {
   memoire: "👀",
   justeprix: "💶",
   quiestce: "🕵️",
+  estimation: "📏",
+  vote: "🫵",
 };
 
 // Mode adultes : le rang est celui dans son camp (« 1re chez les femmes »).
@@ -39,6 +42,7 @@ export default function PlayerGame({ code }: { code: string }) {
   );
   const { state, error, refresh, serverNow } = useGameState(code, hookAuth);
   const remaining = useRemaining(state, serverNow);
+  useTheme(state?.game.theme);
 
   // Joueur supprimé / partie introuvable → retour à l'inscription.
   useEffect(() => {
@@ -138,6 +142,7 @@ export default function PlayerGame({ code }: { code: string }) {
     const q = state.question;
     const mine = me?.current;
     const isPrice = q.kind === "price";
+    const isVote = q.kind === "vote";
     if (mine || sending !== null) {
       const value = mine?.choice ?? sending!;
       const style = ANSWER_STYLES[value] ?? ANSWER_STYLES[0];
@@ -145,7 +150,9 @@ export default function PlayerGame({ code }: { code: string }) {
         <Shell header={header}>
           <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
             {isPrice ? (
-              <p className="animate-pop text-6xl font-bold">{formatPoints(value)} €</p>
+              <p className="animate-pop text-5xl font-bold break-words">{formatAnswer(value, q)}</p>
+            ) : isVote ? (
+              <VotedFor player={state.players.find((p) => p.num === value)} />
             ) : (
               <div className={`${style.bg} animate-pop flex h-32 w-32 items-center justify-center rounded-3xl`}>
                 <Shape kind={style.shape} className="h-14 w-14" />
@@ -185,7 +192,27 @@ export default function PlayerGame({ code }: { code: string }) {
           <span className="text-xgold w-12 text-right text-lg font-bold">{Math.ceil((remaining ?? 0) / 1000)} s</span>
         </div>
         {isPrice ? (
-          <PriceInput key={`${q.index}-${game.openedAt}`} question={q.text} emoji={q.emoji} disabled={remaining === 0} onSubmit={answer} />
+          <PriceInput key={`${q.index}-${game.openedAt}`} question={q.text} emoji={q.emoji} estimate={q.estimate} unit={q.unit} disabled={remaining === 0} onSubmit={answer} />
+        ) : isVote ? (
+          <>
+            <p className="text-center text-xl font-semibold">{q.text}</p>
+            <div className="grid grid-cols-2 gap-3 pb-6">
+              {state.players.map((p) => (
+                <button
+                  key={p.id}
+                  onClick={() => answer(p.num)}
+                  disabled={remaining === 0}
+                  className="flex min-h-20 min-w-0 items-center gap-3 rounded-2xl bg-white/12 p-3 text-left transition active:scale-95 disabled:opacity-40"
+                >
+                  <Avatar color={p.color} />
+                  <span className="min-w-0 text-lg leading-tight font-bold break-words">
+                    {p.name}
+                    {p.id === me?.id && <span className="text-xgrey block text-sm">(toi)</span>}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </>
         ) : (
           <>
             <p className="text-xgrey text-center">
@@ -218,7 +245,9 @@ export default function PlayerGame({ code }: { code: string }) {
     const mine = me.current;
     const price = state.results?.price ?? null;
     const good = price !== null ? (mine?.points ?? 0) > 0 : mine?.isCorrect;
-    const over = price !== null && mine && mine.choice > price;
+    const estimate = state.question?.estimate;
+    const vote = state.results?.kind === "vote";
+    const over = price !== null && !estimate && mine && mine.choice > price;
     return (
       <Shell header={header} tone={good ? "good" : mine ? "bad" : "none"}>
         <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
@@ -234,6 +263,10 @@ export default function PlayerGame({ code }: { code: string }) {
                   : mine.isCorrect
                     ? "Le plus proche !"
                     : "Pas mal !"
+              : vote && mine
+                ? good
+                  ? "Comme la majorité !"
+                  : "Pas comme les autres !"
               : good
                 ? "Bonne réponse !"
                 : mine
@@ -242,8 +275,8 @@ export default function PlayerGame({ code }: { code: string }) {
           </h1>
           {price !== null && (
             <p className="text-lg">
-              Prix : <b>{formatPoints(price)} €</b>
-              {mine && <> · toi : {formatPoints(mine.choice)} €</>}
+              {estimate ? "Réponse" : "Prix"} : <b>{formatAnswer(price, state.question)}</b>
+              {mine && <> · toi : {formatAnswer(mine.choice, state.question)}</>}
             </p>
           )}
           <p className="text-xgold rounded-full bg-black/30 px-6 py-3 text-4xl font-bold">
@@ -326,7 +359,7 @@ export default function PlayerGame({ code }: { code: string }) {
           {campLabel(me) && <p className="text-xgrey -mt-2 text-xl">{campLabel(me).trim()}</p>}
           <p className="text-2xl">{formatPoints(me.total)} points</p>
           <p className="text-xgrey text-lg">
-            {game.phase === "end" ? (myBox ? `Joyeux Noël ! Ta box : n° ${myBox} 🎁` : "Joyeux Noël ! 🎄") : "Regarde la télé…"}
+            {game.phase === "end" ? (myBox ? `${game.endMessage} Ta box : n° ${myBox} 🎁` : game.endMessage) : "Regarde la télé…"}
           </p>
         </div>
       </Shell>
@@ -340,15 +373,29 @@ export default function PlayerGame({ code }: { code: string }) {
   );
 }
 
-// Juste prix : saisie d'un prix en euros entiers.
+function VotedFor({ player }: { player?: GameState["players"][number] }) {
+  if (!player) return null;
+  return (
+    <div className="animate-pop flex flex-col items-center gap-2">
+      <Avatar color={player.color} size={110} />
+      <p className="text-4xl font-bold">{player.name}</p>
+    </div>
+  );
+}
+
+// Juste prix (euros) ou estimation (nombre libre) : saisie d'un nombre entier.
 function PriceInput({
   question,
   emoji,
+  estimate,
+  unit,
   disabled,
   onSubmit,
 }: {
   question: string;
   emoji?: string;
+  estimate?: boolean;
+  unit?: string;
   disabled: boolean;
   onSubmit: (value: number) => void;
 }) {
@@ -366,7 +413,7 @@ function PriceInput({
       <div className="flex flex-col items-center gap-2 text-center">
         <span className="text-6xl">{emoji ?? "💶"}</span>
         <p className="text-xl font-semibold">{question}</p>
-        <p className="text-xgrey">Le plus proche sans dépasser gagne !</p>
+        <p className="text-xgrey">{estimate ? "Le plus proche gagne !" : "Le plus proche sans dépasser gagne !"}</p>
       </div>
       <label className="flex items-center gap-3 rounded-3xl bg-white/10 px-5 py-4">
         <input
@@ -374,12 +421,12 @@ function PriceInput({
           pattern="[0-9]*"
           autoFocus
           value={value}
-          onChange={(e) => setValue(e.target.value.replace(/\D/g, "").slice(0, 7))}
+          onChange={(e) => setValue(e.target.value.replace(/\D/g, "").slice(0, estimate ? 9 : 7))}
           placeholder="0"
-          aria-label="Ton prix en euros"
-          className="w-full bg-transparent text-right text-6xl font-bold outline-none placeholder:text-white/20"
+          aria-label={estimate ? "Ta réponse" : "Ton prix en euros"}
+          className={`w-full min-w-0 bg-transparent font-bold outline-none placeholder:text-white/20 ${estimate ? "text-center text-5xl" : "text-right text-6xl"}`}
         />
-        <span className="text-5xl font-bold">€</span>
+        {(!estimate || unit) && <span className={`font-bold ${estimate ? "text-xl" : "text-5xl"}`}>{estimate ? unit : "€"}</span>}
       </label>
       <span className="flex-1" />
       <button
@@ -418,7 +465,7 @@ function FinalPhone({
     const won = mine?.place === 1;
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
-        <span className="animate-pop text-8xl">{won ? "🏆" : mine?.out ? "💥" : "🎄"}</span>
+        <span className="animate-pop text-8xl">{won ? "🏆" : mine?.out ? "💥" : "🎉"}</span>
         <h1 className="text-4xl font-bold">{won ? "Tu as survécu !" : "Finale terminée"}</h1>
         {won && <p className="text-xgold text-3xl font-bold">+{formatPoints(f.winPoints)} pts</p>}
         <p className="text-xgrey text-lg">Regarde la télé…</p>

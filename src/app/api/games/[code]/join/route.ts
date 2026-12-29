@@ -1,8 +1,9 @@
 // POST /api/games/:code/join — rejoindre une partie (ou se reconnecter).
 // GET  /api/games/:code/join — mode de la partie (le formulaire demande F / H en mode adultes).
 import { supabaseAdmin } from "@/lib/supabase-admin";
-import { bump, getGame } from "@/lib/game-server";
+import { bump, getGame, programmeOf } from "@/lib/game-server";
 import { handle, ok, readJson, HttpError } from "@/lib/http";
+import { themeId } from "@/lib/themes";
 
 const COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 const TAKEN = "Ce prénom est déjà pris. Si c'est toi (téléphone changé…), demande à l'animateur de le libérer (⚙ → 🔓).";
@@ -15,7 +16,8 @@ function nameKey(name: string) {
 export const GET = handle(async (_req: Request, ctx: { params: Promise<{ code: string }> }) => {
   const { code } = await ctx.params;
   const game = await getGame(code);
-  return ok({ mode: game.mode, finished: game.status !== "active" });
+  const { title, theme } = await programmeOf(game);
+  return ok({ title, theme: themeId(theme), mode: game.mode, finished: game.status !== "active" });
 });
 
 export const POST = handle(async (req: Request, ctx: { params: Promise<{ code: string }> }) => {

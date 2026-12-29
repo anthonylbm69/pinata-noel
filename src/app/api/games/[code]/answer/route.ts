@@ -5,7 +5,8 @@
 // distribués à la fermeture de la question (close_price_question).
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { assertPlayer, getGame, programmeOf } from "@/lib/game-server";
-import { isPrice } from "@/lib/content";
+import { isPrice, isVote } from "@/lib/content";
+import { MAX_ESTIMATE, MAX_PRICE } from "@/lib/quiz";
 import { handle, ok, readJson, HttpError } from "@/lib/http";
 
 const REASONS: Record<string, string> = {
@@ -15,7 +16,6 @@ const REASONS: Record<string, string> = {
   unknown_game: "Partie introuvable",
 };
 
-const MAX_PRICE = 1_000_000;
 
 export const POST = handle(async (req: Request, ctx: { params: Promise<{ code: string }> }) => {
   const { code } = await ctx.params;
@@ -27,14 +27,26 @@ export const POST = handle(async (req: Request, ctx: { params: Promise<{ code: s
   const src = (await programmeOf(game)).flat[qi]?.q;
   const choice = Number(body.choice);
   if (!src || !Number.isInteger(choice) || choice < 0) throw new HttpError(400, "Réponse invalide");
-  if (isPrice(src) ? choice > MAX_PRICE : choice >= src.choices.length) throw new HttpError(400, "Réponse invalide");
+  if (isVote(src)) {
+    // Vote : le numéro doit être celui d'un joueur de cette partie.
+    const { data: voted, error: vErr } = await supabaseAdmin()
+      .from("players")
+      .select("id")
+      .eq("game_id", game.id)
+      .eq("num", choice)
+      .maybeSingle();
+    if (vErr) throw vErr;
+    if (!voted) throw new HttpError(400, "Ce joueur n'est plus dans la partie");
+  } else if (isPrice(src) ? choice > (src.estimate ? MAX_ESTIMATE : MAX_PRICE) : choice >= src.choices.length) {
+    throw new HttpError(400, "Réponse invalide");
+  }
 
   const { data, error } = await supabaseAdmin().rpc("submit_answer", {
     p_game: game.id,
     p_player: player.id,
     p_index: qi,
     p_choice: choice,
-    p_correct: isPrice(src) ? false : choice === src.correct,
+    p_correct: isPrice(src) || isVote(src) ? false : choice === src.correct,
   });
   if (error) throw error;
   const res = (data as { ok: boolean; reason: string; elapsed_ms: number }[])[0];

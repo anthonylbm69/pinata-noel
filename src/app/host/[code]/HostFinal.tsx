@@ -136,7 +136,7 @@ export function BoxesView({ state, act }: { state: GameState; act: Act }) {
           );
         })}
       </div>
-      {done && <Button onClick={() => void act("next")}>Terminer 🎄</Button>}
+      {done && <Button onClick={() => void act("next")}>Terminer 🎉</Button>}
     </main>
   );
 }

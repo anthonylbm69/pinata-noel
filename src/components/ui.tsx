@@ -82,6 +82,13 @@ export function Kicker({ children }: { children: ReactNode }) {
 
 export const PLAYER_COLORS = ["#2a9e88", "#e673a0", "#4d80f2", "#f29933", "#b373f2", "#33bfd9", "#99cc4d", "#e2333f"];
 
+/** Prix (« 1 200 € ») ou estimation (« 1969 », « 330 mètres »). */
+export function formatAnswer(n: number, q?: { estimate?: boolean; unit?: string } | null) {
+  if (!q?.estimate) return `${formatPoints(n)} €`;
+  // Pas d'espace jusqu'à 9999 : une année s'écrit 1969.
+  return `${n < 10000 ? n : formatPoints(n)}${q.unit ? ` ${q.unit}` : ""}`;
+}
+
 export function formatPoints(n: number) {
   return n.toLocaleString("fr-FR").replace(/ | /g, " ");
 }

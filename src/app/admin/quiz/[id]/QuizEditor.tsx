@@ -13,6 +13,7 @@ import {
   type Problem,
   type QuizData,
 } from "@/lib/quiz";
+import { THEMES, themeId, type ThemeId } from "@/lib/themes";
 import type { RoundType } from "@/lib/types";
 import RoundEditor from "./RoundEditor";
 import { Field, IconButton, INPUT, move } from "./fields";
@@ -153,6 +154,20 @@ export default function QuizEditor({ id }: { id: string }) {
         <Field label="Titre du quiz">
           <input className={`${INPUT} text-2xl font-bold`} maxLength={80} value={quiz.title} onChange={(e) => edit((d) => void (d.title = e.target.value))} />
         </Field>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Thème">
+            <select className={INPUT} value={quiz.theme} onChange={(e) => edit((d) => void (d.theme = themeId(e.target.value)))}>
+              {(Object.keys(THEMES) as ThemeId[]).map((t) => (
+                <option key={t} value={t}>
+                  {THEMES[t].icon} {THEMES[t].name}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Message de fin">
+            <input className={INPUT} maxLength={60} placeholder={THEMES[quiz.theme].end} value={quiz.endMessage} onChange={(e) => edit((d) => void (d.endMessage = e.target.value))} />
+          </Field>
+        </div>
         <div className="grid gap-4 sm:grid-cols-3">
           <Field label="Classement">
             <select

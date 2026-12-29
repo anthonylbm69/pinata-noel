@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { Button, Kicker, PLAYER_COLORS } from "@/components/ui";
 import { playerStore } from "@/lib/storage";
 import { postJson } from "@/hooks/useGameState";
+import { useTheme } from "@/hooks/useTheme";
+import type { ThemeId } from "@/lib/themes";
 
 type Gender = "F" | "H";
 
@@ -16,8 +18,10 @@ export default function Join() {
   const [busy, setBusy] = useState(false);
   const [gender, setGender] = useState<Gender | null>(null);
   // mode de la partie (adultes → on demande le camp), lu dès que le code est tapé
-  const [mode, setMode] = useState<{ code: string; adultes: boolean } | null>(null);
+  const [mode, setMode] = useState<{ code: string; adultes: boolean; title?: string; theme?: ThemeId } | null>(null);
   const adultes = mode?.code === code && mode.adultes;
+  const quiz = mode?.code === code ? mode : null;
+  useTheme(quiz?.theme);
   const [error, setError] = useState<string | null>(null);
 
   // Code pré-rempli depuis le QR (?code=1234). Si déjà inscrit → reconnexion directe.
@@ -37,7 +41,7 @@ export default function Join() {
     const t = setTimeout(() => {
       fetch(`/api/games/${code}/join`, { signal: ctrl.signal })
         .then((r) => (r.ok ? r.json() : null))
-        .then((d: { mode?: string } | null) => d && setMode({ code, adultes: d.mode === "adultes" }))
+        .then((d: { mode?: string; title?: string; theme?: ThemeId } | null) => d && setMode({ code, adultes: d.mode === "adultes", title: d.title, theme: d.theme }))
         .catch(() => {});
     }, 250);
     return () => {
@@ -66,7 +70,7 @@ export default function Join() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-5 p-6 pt-12">
       <div className="text-center">
-        <Kicker>La Pinata de Noël</Kicker>
+        <Kicker>{quiz?.title ?? "La Pinata"}</Kicker>
         <h1 className="mt-2 text-4xl font-bold">Rejoins la partie</h1>
         <p className="text-xgrey mt-1">Le code est affiché sur la télé</p>
       </div>

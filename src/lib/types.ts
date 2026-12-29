@@ -1,5 +1,7 @@
 // Types partagés entre le serveur (API) et les clients (télé / téléphone).
 
+import type { ThemeId } from "./themes";
+
 export type Phase = "lobby" | "intro" | "question" | "results" | "leaderboard" | "final" | "boxes" | "end";
 export type Mode = "enfants" | "adultes";
 /** Camp en mode adultes (choisi à l'inscription) : 2 classements séparés. */
@@ -9,7 +11,7 @@ export type Gender = "F" | "H";
 // Contenu des épreuves (src/content/*.json)
 // ---------------------------------------------------------------------------
 
-export type RoundType = "quiz" | "blindtest" | "memoire" | "quiestce" | "justeprix";
+export type RoundType = "quiz" | "blindtest" | "memoire" | "quiestce" | "justeprix" | "estimation" | "vote";
 
 /** Question à 4 choix (quiz, blind test, mémoire, qui est-ce). */
 export interface ChoiceQuestion {
@@ -45,9 +47,22 @@ export interface PriceQuestion {
   /** emoji affiché en grand si pas de photo */
   emoji?: string;
   image?: string;
-  /** prix exact, en euros entiers */
+  /** prix exact, en euros entiers (ou nombre exact pour une estimation) */
   price: number;
+  /** Estimation : n'importe quel nombre, le plus proche gagne même s'il dépasse */
+  estimate?: boolean;
+  /** Estimation : unité affichée après le nombre (« km », « ans »…) */
+  unit?: string;
 }
+
+/** « Qui de nous ? » : on vote pour un joueur (answers.choice = players.num). */
+export interface VoteQuestion {
+  text: string;
+  vote: true;
+  image?: string;
+}
+
+export type AnyQuestion = ChoiceQuestion | PriceQuestion | VoteQuestion;
 
 export interface Round {
   id: string;
@@ -59,7 +74,7 @@ export interface Round {
   /** Mémoire : séries d'objets à mémoriser (emoji + nom) et durée d'affichage de chaque série */
   sets?: MemorySet[];
   displayMs?: number;
-  questions: (ChoiceQuestion | PriceQuestion)[];
+  questions: AnyQuestion[];
 }
 
 export interface Programme {
@@ -68,6 +83,9 @@ export interface Programme {
   rounds: string[];
   final: { buttons: number; bombs: number; winPoints: number; secondPoints: number } | null;
   boxes: number;
+  /** ambiance (Noël par défaut) et mot de la fin */
+  theme?: ThemeId;
+  endMessage?: string;
 }
 
 /** Une question « à plat » dans le déroulé complet de la partie. */
@@ -75,9 +93,9 @@ export interface FlatQuestion {
   roundIndex: number;
   /** position dans l'épreuve (0…) */
   indexInRound: number;
-  kind: "choice" | "price";
+  kind: "choice" | "price" | "vote";
   timeLimitMs: number;
-  q: ChoiceQuestion | PriceQuestion;
+  q: AnyQuestion;
 }
 
 // ---------------------------------------------------------------------------
@@ -93,6 +111,8 @@ export interface PublicPlayer {
   released: boolean;
   /** camp (mode adultes), null chez les enfants */
   gender: Gender | null;
+  /** numéro stable du joueur (vote « Qui de nous ? ») */
+  num: number;
 }
 
 export interface LeaderboardEntry extends PublicPlayer {
@@ -129,7 +149,7 @@ export interface PublicQuestion {
   /** index global dans la partie */
   index: number;
   indexInRound: number;
-  kind: "choice" | "price";
+  kind: "choice" | "price" | "vote";
   text: string;
   choices: string[];
   /** télé uniquement */
@@ -137,6 +157,9 @@ export interface PublicQuestion {
   start?: number;
   image?: string;
   emoji?: string;
+  /** estimation : nombre libre, avec son unité */
+  estimate?: boolean;
+  unit?: string;
 }
 
 export interface FinalState {
@@ -163,6 +186,8 @@ export interface GameState {
     mode: Mode;
     phase: Phase;
     title: string;
+    theme: ThemeId;
+    endMessage: string;
     questionIndex: number;
     totalQuestions: number;
     timeLimitMs: number;
@@ -190,11 +215,13 @@ export interface GameState {
   answeredPlayerIds: string[];
   /** Uniquement en phase "results" */
   results: {
-    kind: "choice" | "price";
+    kind: "choice" | "price" | "vote";
     correct: number;
     /** juste prix : le prix exact */
     price: number | null;
     distribution: number[];
+    /** « Qui de nous ? » : votes reçus, du plus au moins cité (`top` = majorité) */
+    votes: { playerId: string; count: number; top: boolean }[];
     lines: ResultLine[];
   } | null;
   leaderboard: LeaderboardEntry[];

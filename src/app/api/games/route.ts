@@ -25,7 +25,7 @@ export const POST = handle(async (req: Request) => {
     const n = quizProblems(quiz).length;
     if (n) throw new HttpError(409, `Quiz incomplet : ${n} point${n > 1 ? "s" : ""} à corriger`);
     mode = quiz.mode;
-    programme = { title: quiz.title, rounds: playableRounds(quiz), final: quiz.final ? DEFAULT_FINAL : null, boxes: quiz.boxes };
+    programme = { title: quiz.title, rounds: playableRounds(quiz), final: quiz.final ? DEFAULT_FINAL : null, boxes: quiz.boxes, theme: quiz.theme, endMessage: quiz.endMessage };
     start = { quizId: CUSTOM_QUIZ, timeLimitMs: programme.rounds[0].timeLimitMs, boxes: quiz.boxes };
   } else {
     const prog = getProgramme(programmeIdFor(mode));

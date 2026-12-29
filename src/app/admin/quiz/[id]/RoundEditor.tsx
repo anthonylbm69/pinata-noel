@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { ANSWER_STYLES, Shape } from "@/components/ui";
 import { THUMB_SIDE, uploadMedia } from "@/lib/admin-client";
-import { MAX_OBJECTS, MAX_PRICE, MAX_QUESTIONS, MAX_SETS, newQuestion, newSet, type EditQuestion, type EditRound, type Problem } from "@/lib/quiz";
+import { MAX_ESTIMATE, MAX_OBJECTS, MAX_PRICE, MAX_QUESTIONS, MAX_SETS, newQuestion, newSet, type EditQuestion, type EditRound, type Problem } from "@/lib/quiz";
 import { Field, IconButton, INPUT, move, NumberInput } from "./fields";
 
 type EditFn = (fn: (r: EditRound) => void) => void;
@@ -184,7 +184,7 @@ function QuestionEditor({
   first: boolean;
   last: boolean;
 }) {
-  const photo = round.type === "quiestce" || round.type === "quiz" || round.type === "justeprix";
+  const photo = round.type === "quiestce" || round.type === "quiz" || round.type === "vote" || "price" in q;
   return (
     <div id={`q-${q.id}`} className="flex scroll-mt-4 flex-col gap-3 rounded-2xl bg-white/5 p-4">
       <div className="flex items-center gap-2">
@@ -202,19 +202,26 @@ function QuestionEditor({
       <input aria-label={`Question ${n}`} className={INPUT} maxLength={200} placeholder="Écris ta question" value={q.text} onChange={(e) => edit((x) => void (x.text = e.target.value))} />
 
       {round.type === "blindtest" && "choices" in q && <AudioField q={q} edit={edit} />}
-      {photo && <PhotoField url={q.image} hint={round.type === "quiestce" ? "" : round.type === "justeprix" ? " à la place de l'emoji" : " (facultatif)"} blurred={round.type === "quiestce"} onChange={(url) => edit((x) => void (x.image = url))} />}
+      {photo && <PhotoField url={q.image} hint={round.type === "quiestce" ? "" : "price" in q ? " à la place de l'emoji" : " (facultatif)"} blurred={round.type === "quiestce"} onChange={(url) => edit((x) => void (x.image = url))} />}
 
       {"price" in q ? (
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Prix exact (en euros, sans centimes)">
-            <NumberInput max={MAX_PRICE} value={q.price} onChange={(v) => edit((x) => void ("price" in x && (x.price = v)))} />
+          <Field label={q.estimate ? "Nombre à trouver" : "Prix exact (en euros, sans centimes)"}>
+            <NumberInput max={q.estimate ? MAX_ESTIMATE : MAX_PRICE} value={q.price} onChange={(v) => edit((x) => void ("price" in x && (x.price = v)))} />
           </Field>
+          {q.estimate && (
+            <Field label="Unité (facultatif)">
+              <input className={INPUT} maxLength={15} placeholder="km, ans…" value={q.unit ?? ""} onChange={(e) => edit((x) => void ("price" in x && (x.unit = e.target.value)))} />
+            </Field>
+          )}
           {!q.image && (
             <Field label="Emoji">
               <input className={INPUT} maxLength={16} value={q.emoji ?? ""} onChange={(e) => edit((x) => void ("price" in x && (x.emoji = e.target.value)))} />
             </Field>
           )}
         </div>
+      ) : "vote" in q ? (
+        <p className="text-xgrey text-sm">Pas de réponse à préparer : les joueurs votent entre eux, et leurs votes restent secrets.</p>
       ) : (
         <fieldset className="flex flex-col gap-2">
           <legend className="text-xgrey mb-2 text-sm font-semibold">Réponses : coche la bonne (laisse vide pour en mettre moins)</legend>

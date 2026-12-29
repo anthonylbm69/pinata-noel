@@ -1,7 +1,8 @@
 // Logique de partie côté serveur : chargement, authentification, état.
 import { supabaseAdmin } from "./supabase-admin";
-import { flatten, getProgramme, isPrice, setOf, startsNewSet, type LoadedProgramme } from "./content";
+import { flatten, getProgramme, isPrice, isVote, setOf, startsNewSet, type LoadedProgramme } from "./content";
 import { HttpError } from "./http";
+import { THEMES, themeId, type ThemeId } from "./themes";
 import type {
   BoxesState,
   FinalState,
@@ -40,6 +41,7 @@ interface PlayerRow {
   is_bot: boolean;
   claimable: boolean;
   gender: Gender | null;
+  num: number;
   device_token: string;
   created_at: string;
 }
@@ -70,7 +72,7 @@ export async function getGame(code: string): Promise<GameRow> {
 
 /** Quiz personnalisé : copie figée au lancement (game_secrets.programme). */
 export const CUSTOM_QUIZ = "custom";
-export type CustomProgramme = { title: string; rounds: Round[]; final: LoadedProgramme["final"]; boxes: number };
+export type CustomProgramme = { title: string; rounds: Round[]; final: LoadedProgramme["final"]; boxes: number; theme?: ThemeId; endMessage?: string };
 const customCache = new Map<string, LoadedProgramme>();
 
 /** Programme joué par cette partie : fichier src/content, ou quiz créé dans /admin. */
@@ -121,7 +123,7 @@ export async function bump(gameId: string) {
 }
 
 function toPublic(p: PlayerRow): PublicPlayer {
-  return { id: p.id, name: p.name, color: p.color, isBot: p.is_bot, released: !!p.claimable, gender: p.gender ?? null };
+  return { id: p.id, name: p.name, color: p.color, isBot: p.is_bot, released: !!p.claimable, gender: p.gender ?? null, num: Number(p.num) };
 }
 
 type Q<T> = PromiseLike<{ data: T[] | null; error: unknown }>;
@@ -285,13 +287,14 @@ export async function buildState(
       indexInRound: flat.indexInRound,
       kind: flat.kind,
       text: src.text,
-      choices: isPrice(src) ? [] : src.choices,
+      choices: isPrice(src) || isVote(src) ? [] : src.choices,
       emoji: isPrice(src) ? src.emoji : undefined,
+      ...(isPrice(src) && src.estimate && { estimate: true, unit: src.unit }),
     };
     if (isHost) {
       // Le son et la photo ne passent que par la télé.
       if (src.image) question.image = src.image;
-      if (!isPrice(src) && src.audio) {
+      if (!isPrice(src) && !isVote(src) && src.audio) {
         question.audio = src.audio;
         question.start = src.start ?? 0;
       }
@@ -309,7 +312,8 @@ export async function buildState(
       return {
         ...toPublic(p),
         answered: !!a,
-        choice: a?.choice ?? null,
+        // Les votes « Qui de nous ? » restent secrets.
+        choice: isVote(src) ? null : (a?.choice ?? null),
         isCorrect: a?.is_correct ?? false,
         points: a?.points ?? 0,
         elapsedMs: a?.elapsed_ms ?? null,
@@ -323,11 +327,21 @@ export async function buildState(
         gap(a) - gap(b) ||
         (a.elapsedMs ?? 1e9) - (b.elapsedMs ?? 1e9),
     );
+    const votes: NonNullable<GameState["results"]>["votes"] = [];
+    if (isVote(src)) {
+      for (const p of players) {
+        const got = current.filter((a) => a.choice === Number(p.num));
+        // La majorité est décidée par la base (close_vote_question) : on la relit.
+        if (got.length) votes.push({ playerId: p.id, count: got.length, top: got.some((a) => a.is_correct) });
+      }
+      votes.sort((a, b) => b.count - a.count);
+    }
     results = {
       kind: flat.kind,
-      correct: isPrice(src) ? -1 : src.correct,
+      correct: isPrice(src) || isVote(src) ? -1 : src.correct,
       price,
-      distribution: isPrice(src) ? [] : src.choices.map((_, i) => current.filter((a) => a.choice === i).length),
+      distribution: isPrice(src) || isVote(src) ? [] : src.choices.map((_, i) => current.filter((a) => a.choice === i).length),
+      votes,
       lines,
     };
   }
@@ -399,6 +413,8 @@ export async function buildState(
       mode: game.mode,
       phase: game.phase,
       title: prog.title,
+      theme: themeId(prog.theme),
+      endMessage: prog.endMessage?.trim() || THEMES[themeId(prog.theme)].end,
       questionIndex: qi,
       totalQuestions: prog.flat.length,
       // En intro, le « chrono » est la durée d'affichage des objets (mémoire).

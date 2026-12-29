@@ -11,12 +11,15 @@ import {
   Kicker,
   PlayerChip,
   Shape,
+  formatAnswer,
   formatPoints,
 } from "@/components/ui";
 import { hostStore, soundStore } from "@/lib/storage";
 import { gameAudio, type MusicMode } from "@/lib/game-audio";
 import { postJson, useGameState, useRemaining, type Auth } from "@/hooks/useGameState";
+import { useTheme } from "@/hooks/useTheme";
 import type { GameState } from "@/lib/types";
+import VoteResults from "./VoteResults";
 import HostPanel from "./HostPanel";
 import { BoxesView, FinalView } from "./HostFinal";
 
@@ -42,6 +45,7 @@ export default function HostScreen({ code }: { code: string }) {
   const auth: Auth | null = useMemo(() => (token ? { role: "host", token } : null), [token]);
   const { state, error, live, refresh, serverNow } = useGameState(code, auth);
   const remaining = useRemaining(state, serverNow);
+  useTheme(state?.game.theme, true);
 
   const [actionError, setActionError] = useState<string | null>(null);
   // Dernier état vu, pour dire au serveur « je clique depuis tel écran » :
@@ -91,8 +95,6 @@ export default function HostScreen({ code }: { code: string }) {
   const phase = state.game.phase;
   return (
     <div className="relative min-h-dvh">
-      {/* Écran peu haut (PC zoomé, 720p) : tout rétrécit en proportion pour que les 4 réponses restent visibles. */}
-      <style>{"html{font-size:min(16px,1.75vh)}"}</style>
       {state.game.isTest && (
         <span className="absolute top-3 left-3 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-white/60">
           TEST
@@ -109,6 +111,16 @@ export default function HostScreen({ code }: { code: string }) {
       {phase === "question" && <QuestionView state={state} remaining={remaining} />}
       {phase === "results" && state.results?.kind === "price" && <PriceResultsView state={state} act={act} />}
       {phase === "results" && state.results?.kind === "choice" && <ResultsView state={state} act={act} />}
+      {phase === "results" && state.results?.kind === "vote" && (
+        <VoteResults state={state}>
+          <Button color="bg-xgreen" onClick={() => void act("show-leaderboard")}>
+            Classement
+          </Button>
+          <Button color="bg-white/15" onClick={() => void act("next")}>
+            {nextLabel(state)}
+          </Button>
+        </VoteResults>
+      )}
       {phase === "leaderboard" && <LeaderboardView state={state} act={act} />}
       {phase === "final" && <FinalView state={state} act={act} />}
       {phase === "boxes" && <BoxesView state={state} act={act} />}
@@ -366,6 +378,8 @@ const ROUND_ICONS: Record<string, string> = {
   memoire: "👀",
   justeprix: "💶",
   quiestce: "🕵️",
+  estimation: "📏",
+  vote: "🫵",
 };
 
 // Présentation d'une épreuve.
@@ -518,12 +532,18 @@ function QuestionView({ state, remaining }: { state: GameState; remaining: numbe
       <div className="flex flex-1 items-center justify-center gap-14">
         {q.image && <QuestionImage src={q.image} progress={r?.type === "quiestce" ? progress : undefined} />}
         {q.kind === "price" && !q.image && <span className="animate-pop text-[10rem] leading-none">{q.emoji ?? "💶"}</span>}
+        {q.kind === "vote" && !q.image && <span className="animate-pop text-[10rem] leading-none">🫵</span>}
         {q.audio && <span className="animate-pulse text-[9rem] leading-none">🎵</span>}
         <TimerRing remaining={remaining} limit={limit} />
       </div>
       {q.kind === "price" ? (
         <p className="text-center text-4xl font-semibold">
-          Tape ton prix sur ton téléphone · <span className="text-xgold">sans dépasser !</span>
+          {q.estimate ? "Tape ton nombre" : "Tape ton prix"} sur ton téléphone ·{" "}
+          <span className="text-xgold">{q.estimate ? "le plus proche gagne !" : "sans dépasser !"}</span>
+        </p>
+      ) : q.kind === "vote" ? (
+        <p className="text-center text-4xl font-semibold">
+          Vote sur ton téléphone · <span className="text-xgold">vise la majorité !</span>
         </p>
       ) : (
         <div className="grid grid-cols-2 gap-5">
@@ -639,7 +659,7 @@ function PriceResultsView({ state, act }: { state: GameState; act: Act }) {
         ) : (
           <span className="text-9xl leading-none">{q.emoji ?? "💶"}</span>
         )}
-        <p className="animate-pop text-xgold text-[9rem] leading-none font-bold">{formatPoints(price)} €</p>
+        <p className={`animate-pop text-xgold leading-none font-bold ${formatAnswer(price, q).length > 9 ? "text-7xl" : "text-[9rem]"}`}>{formatAnswer(price, q)}</p>
         <div className="mt-4 flex gap-4">
           <Button color="bg-xgreen" onClick={() => void act("show-leaderboard")}>
             Classement
@@ -652,13 +672,13 @@ function PriceResultsView({ state, act }: { state: GameState; act: Act }) {
       <aside className="flex w-[480px] flex-col gap-3 rounded-[28px] bg-white/5 p-7">
         <h2 className="text-3xl font-bold">Les propositions</h2>
         {r.lines.map((l, i) => {
-          const over = l.answered && (l.choice ?? 0) > price;
+          const over = !q.estimate && l.answered && (l.choice ?? 0) > price;
           return (
             <div key={l.id} className="animate-rise flex items-center justify-between gap-3" style={{ animationDelay: `${i * 60}ms` }}>
               <PlayerChip name={l.name} color={l.color} highlight={l.isCorrect} />
               <div className="text-right">
                 <p className={`text-2xl font-bold ${over ? "text-xred line-through" : ""}`}>
-                  {l.answered ? `${formatPoints(l.choice ?? 0)} €` : "—"}
+                  {l.answered ? formatAnswer(l.choice ?? 0, q) : "—"}
                 </p>
                 <p className={`text-sm ${l.points ? "text-xgold font-semibold" : "text-xgrey"}`}>
                   {!l.answered ? "pas répondu" : over ? "dépassé !" : `+${formatPoints(l.points)} pts`}
@@ -728,7 +748,7 @@ function EndAdultsView({ state }: { state: GameState }) {
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center gap-10 p-10">
       <Kicker>Classement final</Kicker>
-      <h1 className="text-7xl font-bold">Joyeux Noël ! 🎄</h1>
+      <h1 className="text-7xl font-bold">{state.game.endMessage}</h1>
       <div className="flex items-end gap-16">
         {CAMPS.map((c, k) => {
           const camp = state.leaderboard.filter((p) => p.gender === c.gender);
@@ -789,7 +809,7 @@ function EndView({ state }: { state: GameState }) {
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center gap-8 p-10">
       <Kicker>Classement final</Kicker>
-      <h1 className="text-7xl font-bold">Joyeux Noël ! 🎄</h1>
+      <h1 className="text-7xl font-bold">{state.game.endMessage}</h1>
       <div className="flex items-end gap-6">
         {[1, 0, 2].map((i) => {
           const p = podium[i];

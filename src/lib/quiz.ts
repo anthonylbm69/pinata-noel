@@ -1,9 +1,10 @@
 // Quiz personnalisés (créés depuis /admin) : format, nettoyage, vérifications.
 // Fichier PUR, partagé entre le serveur et l'éditeur : ne jamais y importer
 // content.ts (les réponses des quiz de base partiraient dans le navigateur).
-import type { ChoiceQuestion, MemorySet, Mode, PriceQuestion, Round, RoundType } from "./types";
+import { themeId, type ThemeId } from "./themes";
+import type { AnyQuestion, MemorySet, Mode, Round, RoundType } from "./types";
 
-export type EditQuestion = { id: string } & (ChoiceQuestion | PriceQuestion);
+export type EditQuestion = { id: string } & AnyQuestion;
 export interface EditRound extends Omit<Round, "questions"> {
   questions: EditQuestion[];
 }
@@ -16,6 +17,9 @@ export interface QuizData {
   final: boolean;
   /** nombre de box à choisir à la fin (0 = pas de box) */
   boxes: number;
+  theme: ThemeId;
+  /** mot affiché à la fin (vide = celui du thème) */
+  endMessage: string;
 }
 
 export const MEDIA_BUCKET = "quiz-media";
@@ -25,6 +29,7 @@ export const MAX_SETS = 6;
 export const MAX_OBJECTS = 10;
 export const MAX_BOXES = 12;
 export const MAX_PRICE = 1_000_000;
+export const MAX_ESTIMATE = 999_999_999;
 
 export const ROUND_TYPES: Record<RoundType, { icon: string; name: string; desc: string; rules: string; seconds: number; question: string }> = {
   quiz: {
@@ -59,6 +64,22 @@ export const ROUND_TYPES: Record<RoundType, { icon: string; name: string; desc: 
     seconds: 30,
     question: "",
   },
+  vote: {
+    icon: "🫵",
+    name: "Qui de nous ?",
+    desc: "On vote pour quelqu'un, la majorité gagne",
+    rules: "Vote pour quelqu'un de la partie. Si tu votes comme la majorité, tu marques 1000 points !",
+    seconds: 20,
+    question: "Qui est toujours en retard ?",
+  },
+  estimation: {
+    icon: "📏",
+    name: "Estimation",
+    desc: "Un nombre à deviner, le plus proche gagne",
+    rules: "Tape un nombre. Le plus proche gagne, même s'il dépasse !",
+    seconds: 30,
+    question: "",
+  },
   memoire: {
     icon: "👀",
     name: "Mémoire",
@@ -74,6 +95,8 @@ const newId = () => crypto.randomUUID();
 export function newQuestion(type: RoundType, set = 0): EditQuestion {
   const text = ROUND_TYPES[type].question;
   if (type === "justeprix") return { id: newId(), text, emoji: "💶", price: 0 };
+  if (type === "estimation") return { id: newId(), text, emoji: "🤔", price: 0, estimate: true, unit: "" };
+  if (type === "vote") return { id: newId(), text, vote: true };
   const q: EditQuestion = { id: newId(), text, choices: ["", "", "", ""], correct: 0 };
   if (type === "blindtest") q.start = 0;
   if (type === "memoire") q.set = set;
@@ -142,6 +165,10 @@ export function cleanQuiz(input: unknown): QuizData {
       if (type === "justeprix") {
         return { ...base, emoji: str(q.emoji, 16), ...(image && { image }), price: int(q.price, 0, MAX_PRICE, 0) };
       }
+      if (type === "estimation") {
+        return { ...base, emoji: str(q.emoji, 16), ...(image && { image }), price: int(q.price, 0, MAX_ESTIMATE, 0), estimate: true, unit: str(q.unit, 15).trim() };
+      }
+      if (type === "vote") return { ...base, vote: true, ...(image && { image }) };
       const choices = list(q.choices, 4).map((c) => str(c, 80));
       while (choices.length < 4) choices.push("");
       const audio = type === "blindtest" ? media(q.audio, "/audio/") : undefined;
@@ -173,6 +200,8 @@ export function cleanQuiz(input: unknown): QuizData {
     rounds,
     final: raw.final === true,
     boxes: int(raw.boxes, 0, MAX_BOXES, 0),
+    theme: themeId(raw.theme),
+    endMessage: str(raw.endMessage, 60),
   };
 }
 
@@ -201,9 +230,10 @@ export function quizProblems(d: QuizData): Problem[] {
     for (const q of r.questions) {
       if (!q.text.trim()) at("Écris la question", q.id);
       if ("price" in q) {
-        if (q.price < 1) at("Indique le prix", q.id);
+        if (q.price < 1) at(q.estimate ? "Indique le nombre à trouver" : "Indique le prix", q.id);
         continue;
       }
+      if ("vote" in q) continue;
       const filled = q.choices.map((c) => c.trim()).filter(Boolean);
       if (filled.length < 2) at("Il faut au moins 2 réponses", q.id);
       else if (!q.choices[q.correct]?.trim()) at("Coche la bonne réponse", q.id);
@@ -224,7 +254,8 @@ export function playableRounds(d: QuizData): Round[] {
     }),
     questions: r.questions
       .map((q) => {
-        if ("price" in q) return { ...q, emoji: q.emoji?.trim() || "💶" };
+        if ("price" in q) return { ...q, emoji: q.emoji?.trim() || (q.estimate ? "🤔" : "💶") };
+        if ("vote" in q) return q;
         const kept = q.choices.map((c, i) => ({ c: c.trim(), i })).filter((x) => x.c);
         return { ...q, choices: kept.map((x) => x.c), correct: kept.findIndex((x) => x.i === q.correct) };
       })

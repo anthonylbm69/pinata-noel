@@ -1,4 +1,4 @@
-import type { FlatQuestion, PriceQuestion, Programme, Round } from "./types";
+import type { FlatQuestion, PriceQuestion, Programme, Round, VoteQuestion } from "./types";
 import quizTonton from "@/content/quiz-tonton.json";
 import blindtest from "@/content/blindtest.json";
 import blindtestAdultes from "@/content/blindtest-adultes.json";
@@ -64,7 +64,7 @@ export function flatten(p: Programme & { roundList: Round[] }): LoadedProgramme 
       flat.push({
         roundIndex,
         indexInRound,
-        kind: r.type === "justeprix" ? "price" : "choice",
+        kind: isVote(q) ? "vote" : isPrice(q) ? "price" : "choice",
         timeLimitMs: r.timeLimitMs,
         q,
       }),
@@ -90,5 +90,12 @@ export function isPrice(q: FlatQuestion["q"]): q is PriceQuestion {
   return "price" in q;
 }
 
-/** Barème du juste prix : rang parmi ceux qui n'ont pas dépassé. */
+export function isVote(q: FlatQuestion["q"]): q is VoteQuestion {
+  return "vote" in q;
+}
+
+/** « Qui de nous ? » : points de ceux qui ont voté comme la majorité. */
+export const VOTE_POINTS = 1000;
+
+/** Barème du juste prix (rang parmi ceux qui n'ont pas dépassé) et de l'estimation. */
 export const PRICE_SCALE = [1000, 700, 500, 350, 250, 150, 100];

@@ -2,7 +2,7 @@
 // Toutes les actions exigent le jeton animateur.
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { assertHost, bump, computeLeaderboard, getGame, pickBox, programmeOf, type GameRow } from "@/lib/game-server";
-import { PRICE_SCALE, isPrice, startsNewSet, type LoadedProgramme } from "@/lib/content";
+import { PRICE_SCALE, VOTE_POINTS, isPrice, isVote, startsNewSet, type LoadedProgramme } from "@/lib/content";
 import { handle, ok, readJson, HttpError } from "@/lib/http";
 
 type Body = {
@@ -165,7 +165,11 @@ export const POST = handle(async (req: Request, ctx: { params: Promise<{ code: s
       const qi = Number(body.questionIndex ?? game.question_index);
       const src = prog.flat[qi]?.q;
       if (!src) throw new HttpError(400, "Question inconnue");
-      const { error } = isPrice(src)
+      const { error } = isVote(src)
+        ? await db.rpc("close_vote_question", { p_game: game.id, p_index: qi, p_points: VOTE_POINTS })
+        : isPrice(src) && src.estimate
+        ? await db.rpc("close_estimate_question", { p_game: game.id, p_index: qi, p_value: src.price, p_scale: PRICE_SCALE })
+        : isPrice(src)
         ? await db.rpc("close_price_question", { p_game: game.id, p_index: qi, p_price: src.price, p_scale: PRICE_SCALE })
         : await db.rpc("close_question", { p_game: game.id, p_index: qi });
       if (error) throw error;
@@ -324,7 +328,11 @@ export const POST = handle(async (req: Request, ctx: { params: Promise<{ code: s
       if (!src || game.phase !== "question") return ok({ ok: false });
       let choice: number;
       let correct = false;
-      if (isPrice(src)) {
+      if (isVote(src)) {
+        const { data: ps, error: pErr } = await db.from("players").select("num").eq("game_id", game.id);
+        if (pErr) throw pErr;
+        choice = Number(ps![Math.floor(Math.random() * ps!.length)].num);
+      } else if (isPrice(src)) {
         // Prix tiré entre 60 % et 115 % du vrai prix.
         choice = Math.max(0, Math.round(src.price * (0.6 + Math.random() * 0.55)));
       } else {

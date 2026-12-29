@@ -4,6 +4,8 @@ import { getProgramme, programmeIdFor } from "@/lib/content";
 import { handle, ok, readJson, HttpError } from "@/lib/http";
 import { cleanQuiz, quizProblems, type QuizData } from "@/lib/quiz";
 import { loadQuiz } from "@/lib/quiz-server";
+import { TEMPLATE_NOUVEL_AN } from "@/lib/template-nouvel-an";
+import { seasonTheme } from "@/lib/themes";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 
 export const GET = handle(async () => {
@@ -17,6 +19,7 @@ export const GET = handle(async () => {
         id: row.id,
         title: q.title,
         mode: q.mode,
+        theme: q.theme,
         updatedAt: row.updated_at,
         types: q.rounds.map((r) => r.type),
         questions: q.rounds.reduce((n, r) => n + r.questions.length, 0),
@@ -26,7 +29,7 @@ export const GET = handle(async () => {
   });
 });
 
-/** from : "vide", "enfants" / "adultes" (copie d'un quiz de base) ou l'id d'un quiz à dupliquer. */
+/** from : "vide", "nouvelan-modele", "enfants" / "adultes" (copie d'un quiz de base) ou l'id d'un quiz à dupliquer. */
 export const POST = handle(async (req: Request) => {
   await assertAdmin();
   const { from } = await readJson<{ from?: string }>(req);
@@ -34,10 +37,11 @@ export const POST = handle(async (req: Request) => {
   if (from === "enfants" || from === "adultes") {
     const p = getProgramme(programmeIdFor(from));
     quiz = cleanQuiz({ title: `${p.title} (copie)`, mode: from, rounds: p.roundList, final: !!p.final, boxes: p.boxes });
-  } else if (from && from !== "vide") {
+  } else if (from && from !== "vide" && from !== "nouvelan-modele") {
     const src = await loadQuiz(from);
     quiz = { ...src, title: `${src.title.slice(0, 70)} (copie)` };
-  } else quiz = cleanQuiz({ title: "Nouveau quiz" });
+  } else if (from === "nouvelan-modele") quiz = cleanQuiz(TEMPLATE_NOUVEL_AN);
+  else quiz = cleanQuiz({ title: "Nouveau quiz", theme: seasonTheme() });
 
   const { title, mode, ...data } = quiz;
   const { data: row, error } = await supabaseAdmin().from("quizzes").insert({ title, mode, data }).select("id").single();

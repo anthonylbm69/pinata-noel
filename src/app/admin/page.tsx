@@ -6,12 +6,14 @@ import Link from "next/link";
 import { Button, Kicker } from "@/components/ui";
 import { adminFetch, AdminError, launchQuiz } from "@/lib/admin-client";
 import { ROUND_TYPES } from "@/lib/quiz";
+import { THEMES, type ThemeId } from "@/lib/themes";
 import type { Mode, RoundType } from "@/lib/types";
 
 interface Item {
   id: string;
   title: string;
   mode: Mode;
+  theme: ThemeId;
   updatedAt: string;
   types: RoundType[];
   questions: number;
@@ -132,6 +134,7 @@ function Login({ configured, onDone }: { configured: boolean; onDone: () => Prom
 
 const STARTS = [
   ["vide", "Quiz vide"],
+  ["nouvelan-modele", "🎆 Modèle Nouvel An"],
   ["enfants", "Copie du jeu enfants"],
   ["adultes", "Copie du jeu adultes"],
 ] as const;
@@ -189,7 +192,9 @@ function QuizList({ items, reload }: { items: Item[]; reload: () => Promise<void
           <li key={q.id} className="bg-card flex flex-col gap-4 rounded-3xl p-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
-                <h2 className="text-2xl font-bold break-words">{q.title}</h2>
+                <h2 className="text-2xl font-bold break-words">
+                  {THEMES[q.theme].icon} {q.title}
+                </h2>
                 <p className="text-xgrey">
                   {q.types.map((t) => ROUND_TYPES[t].icon).join(" ")} {q.questions} question{q.questions > 1 ? "s" : ""}
                   {q.mode === "adultes" ? " · femmes / hommes" : ""} · modifié le {new Date(q.updatedAt).toLocaleDateString("fr-FR")}

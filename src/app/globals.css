@@ -27,6 +27,34 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Télé peu haute (PC zoomé, 720p) : tout rétrécit en proportion pour que les 4 réponses restent visibles. */
+html[data-tv] {
+  font-size: min(16px, 1.75vh);
+}
+
+/* Ambiances (src/lib/themes.ts). Les flocons deviennent des confettis. */
+html[data-theme="nouvelan"] body {
+  background: linear-gradient(180deg, #0a0a1f 0%, #1a1240 55%, #3a2408 100%) fixed;
+}
+html[data-theme="anniversaire"] body {
+  background: linear-gradient(180deg, #2b1055 0%, #6b1f5c 100%) fixed;
+}
+html[data-theme="soiree"] body {
+  background: linear-gradient(180deg, #071a2e 0%, #2a1060 100%) fixed;
+}
+html[data-theme]:not([data-theme="noel"]) .snow::before {
+  background-image:
+    radial-gradient(circle at 5% 6%, #fac430 0 5px, transparent 6px),
+    radial-gradient(circle at 16% 17%, #e673a0 0 4px, transparent 5px),
+    radial-gradient(circle at 92% 8%, #33bfd9 0 5px, transparent 6px),
+    radial-gradient(circle at 82% 25%, #fac430 0 4px, transparent 5px),
+    radial-gradient(circle at 7% 83%, #33bfd9 0 5px, transparent 6px),
+    radial-gradient(circle at 95% 89%, #e673a0 0 5px, transparent 6px),
+    radial-gradient(circle at 50% 4%, #99cc4d 0 4px, transparent 5px),
+    radial-gradient(circle at 31% 94%, #fac430 0 4px, transparent 5px),
+    radial-gradient(circle at 70% 92%, #99cc4d 0 5px, transparent 6px);
+}
+
 /* Flocons décoratifs */
 .snow::before {
   content: "";

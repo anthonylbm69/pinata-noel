@@ -89,6 +89,12 @@ bombe, élimination et bonus sous verrou), `server_now_ms`, `bump_game`. Classem
 - Musiques / photos : envoyées directement du navigateur à Supabase Storage (bucket public `quiz-media`, noms
   aléatoires, 20 Mo max) avec une autorisation signée ; photos réduites en JPEG 1600 px (500 px pour les objets de la mémoire), sans infos GPS. Les
   fichiers ne sont pas effacés quand on supprime un quiz.
+- Thèmes (`src/lib/themes.ts` : Noël, Nouvel An, anniversaire, soirée) : fond + confettis via `html[data-theme]`
+  (`globals.css`, hook `useTheme`) et message de fin (`endMessage`, facultatif). Les jeux de base restent « Noël ».
+- Épreuves réservées aux quiz admin : `vote` (« Qui de nous ? » : `answers.choice` = `players.num`, 1000 pts à ceux
+  qui votent comme la majorité, au moins 2 voix, votes individuels jamais envoyés) et `estimation` (nombre libre, le
+  plus proche gagne même au-dessus ; même format que le juste prix avec `estimate: true` et `unit`).
+- Modèle prêt à jouer : `src/lib/template-nouvel-an.ts` (serveur uniquement, contient les réponses).
 - Base : `supabase/admin.sql`, additif, appliqué par `npm run db:admin` (ne supprime jamais rien).
 
 ### Fichiers clés
