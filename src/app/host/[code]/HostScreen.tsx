@@ -428,7 +428,12 @@ function MemoryIntro({ state, remaining, act }: { state: GameState; remaining: n
                 className="animate-pop flex w-40 flex-col items-center gap-2 rounded-3xl bg-white/8 p-5"
                 style={{ animationDelay: `${i * 80}ms` }}
               >
-                <span className="text-7xl">{o.emoji}</span>
+                {o.image ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={o.image} alt="" className="h-28 w-full rounded-2xl object-cover" />
+                ) : (
+                  <span className="flex min-h-28 items-center text-7xl">{o.emoji}</span>
+                )}
                 <span className="text-xl font-semibold">{o.label}</span>
               </div>
             ))}
@@ -471,8 +476,8 @@ function TimerRing({ remaining, limit, size = "h-56 w-56", text = "text-8xl" }: 
   );
 }
 
-/** Photo du qui est-ce : très floue au début, nette à la fin du chrono. */
-function RevealImage({ src, progress }: { src: string; progress: number }) {
+/** Photo d'une question. Avec `progress` (qui est-ce) : très floue au début, nette à la fin du chrono. */
+function QuestionImage({ src, progress }: { src: string; progress?: number }) {
   const [broken, setBroken] = useState(false);
   if (broken) {
     return (
@@ -489,7 +494,7 @@ function RevealImage({ src, progress }: { src: string; progress: number }) {
       alt=""
       onError={() => setBroken(true)}
       className="h-80 max-w-[520px] rounded-3xl object-cover transition-[filter] duration-200"
-      style={{ filter: `blur(${Math.max(0, 28 * (1 - progress)).toFixed(1)}px)` }}
+      style={progress === undefined ? undefined : { filter: `blur(${Math.max(0, 28 * (1 - progress)).toFixed(1)}px)` }}
     />
   );
 }
@@ -511,7 +516,7 @@ function QuestionView({ state, remaining }: { state: GameState; remaining: numbe
       </div>
       <h1 className="text-center text-6xl leading-tight font-bold">{q.text}</h1>
       <div className="flex flex-1 items-center justify-center gap-14">
-        {q.image && <RevealImage src={q.image} progress={progress} />}
+        {q.image && <QuestionImage src={q.image} progress={r?.type === "quiestce" ? progress : undefined} />}
         {q.kind === "price" && !q.image && <span className="animate-pop text-[10rem] leading-none">{q.emoji ?? "💶"}</span>}
         {q.audio && <span className="animate-pulse text-[9rem] leading-none">🎵</span>}
         <TimerRing remaining={remaining} limit={limit} />
@@ -628,7 +633,12 @@ function PriceResultsView({ state, act }: { state: GameState; act: Act }) {
           {state.round?.title} · question {q.indexInRound + 1}/{state.round?.questionCount}
         </Kicker>
         <p className="text-3xl">{q.text}</p>
-        <span className="text-9xl leading-none">{q.emoji ?? "💶"}</span>
+        {q.image ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={q.image} alt="" className="h-60 max-w-full rounded-3xl object-cover" />
+        ) : (
+          <span className="text-9xl leading-none">{q.emoji ?? "💶"}</span>
+        )}
         <p className="animate-pop text-xgold text-[9rem] leading-none font-bold">{formatPoints(price)} €</p>
         <div className="mt-4 flex gap-4">
           <Button color="bg-xgreen" onClick={() => void act("show-leaderboard")}>

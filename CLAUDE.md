@@ -57,7 +57,7 @@ Tél   /play/[code] ──┘   (clé service_role)    └── Realtime : UPDA
   Types d'épreuve : `quiz`, `blindtest` (audio joué par la télé), `memoire` (séries d'objets `sets`, chacune
   annoncée en intro sans chrono ; l'action `show-objects` lance les 20 s d'affichage ; les objets ne sont
   envoyés qu'à la télé et après le lancement),
-  `quiestce` (photo floue sur la télé), `justeprix` (saisie d'un prix, `answers.choice` = prix en euros,
+  `quiestce` (photo floue sur la télé ; dans les autres épreuves la photo est nette et remplace l'emoji), `justeprix` (saisie d'un prix, `answers.choice` = prix en euros,
   points distribués à la fermeture par `close_price_question`).
 
 ### Base (`supabase/schema.sql`, ré-exécutable)
@@ -87,7 +87,7 @@ bombe, élimination et bonus sous verrou), `server_now_ms`, `bump_game`. Classem
   (`games.quiz_id = 'custom'`) : le modifier ou le supprimer ensuite ne change pas les parties créées.
   Toujours passer par `programmeOf(game)`, jamais `getProgramme(game.quiz_id)`.
 - Musiques / photos : envoyées directement du navigateur à Supabase Storage (bucket public `quiz-media`, noms
-  aléatoires, 20 Mo max) avec une autorisation signée ; photos réduites en JPEG 1600 px, sans infos GPS. Les
+  aléatoires, 20 Mo max) avec une autorisation signée ; photos réduites en JPEG 1600 px (500 px pour les objets de la mémoire), sans infos GPS. Les
   fichiers ne sont pas effacés quand on supprime un quiz.
 - Base : `supabase/admin.sql`, additif, appliqué par `npm run db:admin` (ne supprime jamais rien).
 

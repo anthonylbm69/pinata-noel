@@ -129,7 +129,10 @@ export function cleanQuiz(input: unknown): QuizData {
       type === "memoire"
         ? list(r.sets, MAX_SETS).map((s) => ({
             title: str(obj(s).title, 60),
-            objects: list(obj(s).objects, MAX_OBJECTS).map((o) => ({ emoji: str(obj(o).emoji, 16), label: str(obj(o).label, 30) })),
+            objects: list(obj(s).objects, MAX_OBJECTS).map((o) => {
+              const image = media(obj(o).image, "/photos/");
+              return { emoji: str(obj(o).emoji, 16), label: str(obj(o).label, 30), ...(image && { image }) };
+            }),
           }))
         : undefined;
     const questions = list(r.questions, MAX_QUESTIONS).map((y): EditQuestion => {
@@ -181,7 +184,7 @@ export interface Problem {
   msg: string;
 }
 
-const filledObjects = (s: MemorySet) => s.objects.filter((o) => o.emoji.trim() || o.label.trim());
+const filledObjects = (s: MemorySet) => s.objects.filter((o) => o.image || o.emoji.trim() || o.label.trim());
 
 export function quizProblems(d: QuizData): Problem[] {
   const out: Problem[] = [];

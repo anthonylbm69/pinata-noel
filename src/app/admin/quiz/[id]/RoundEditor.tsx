@@ -2,7 +2,7 @@
 // Contenu d'une épreuve : réglages, séries d'objets (mémoire) et questions.
 import { useRef, useState } from "react";
 import { ANSWER_STYLES, Shape } from "@/components/ui";
-import { uploadMedia } from "@/lib/admin-client";
+import { THUMB_SIDE, uploadMedia } from "@/lib/admin-client";
 import { MAX_OBJECTS, MAX_PRICE, MAX_QUESTIONS, MAX_SETS, newQuestion, newSet, type EditQuestion, type EditRound, type Problem } from "@/lib/quiz";
 import { Field, IconButton, INPUT, move, NumberInput } from "./fields";
 
@@ -123,7 +123,7 @@ export default function RoundEditor({ round, problems, edit }: { round: EditRoun
               )}
             </div>
             <div>
-              <p className="text-xgrey mb-2 text-sm font-semibold">Objets à retenir : un emoji et un nom (laisse vide pour en mettre moins)</p>
+              <p className="text-xgrey mb-2 text-sm font-semibold">Objets à retenir : une photo ou un emoji, et un nom (laisse vide pour en mettre moins)</p>
               <div className="grid gap-2 sm:grid-cols-2">
                 {Array.from({ length: MAX_OBJECTS }, (_, oi) => {
                   const o = s.objects[oi] ?? { emoji: "", label: "" };
@@ -134,8 +134,9 @@ export default function RoundEditor({ round, problems, edit }: { round: EditRoun
                       Object.assign(objects[oi], patch);
                     });
                   return (
-                    <div key={oi} className="flex gap-2">
-                      <input aria-label={`Emoji ${oi + 1}`} placeholder="🎁" maxLength={16} value={o.emoji} onChange={(e) => set({ emoji: e.target.value })} className="w-16 shrink-0 rounded-xl bg-white/10 px-2 py-2 text-center text-xl placeholder:opacity-30" />
+                    <div key={oi} className="flex items-center gap-2">
+                      <ObjectPhoto n={oi + 1} url={o.image} onChange={(image) => set({ image })} />
+                      {!o.image && <input aria-label={`Emoji ${oi + 1}`} placeholder="🎁" maxLength={16} value={o.emoji} onChange={(e) => set({ emoji: e.target.value })} className="w-16 shrink-0 rounded-xl bg-white/10 px-2 py-2 text-center text-xl placeholder:opacity-30" />}
                       <input aria-label={`Nom ${oi + 1}`} placeholder={`Objet ${oi + 1}`} maxLength={30} value={o.label} onChange={(e) => set({ label: e.target.value })} className={INPUT} />
                     </div>
                   );
@@ -201,16 +202,18 @@ function QuestionEditor({
       <input aria-label={`Question ${n}`} className={INPUT} maxLength={200} placeholder="Écris ta question" value={q.text} onChange={(e) => edit((x) => void (x.text = e.target.value))} />
 
       {round.type === "blindtest" && "choices" in q && <AudioField q={q} edit={edit} />}
-      {photo && <PhotoField url={q.image} optional={round.type !== "quiestce"} blurred={round.type === "quiestce"} onChange={(url) => edit((x) => void (x.image = url))} />}
+      {photo && <PhotoField url={q.image} hint={round.type === "quiestce" ? "" : round.type === "justeprix" ? " à la place de l'emoji" : " (facultatif)"} blurred={round.type === "quiestce"} onChange={(url) => edit((x) => void (x.image = url))} />}
 
       {"price" in q ? (
         <div className="grid grid-cols-2 gap-3">
           <Field label="Prix exact (en euros, sans centimes)">
             <NumberInput max={MAX_PRICE} value={q.price} onChange={(v) => edit((x) => void ("price" in x && (x.price = v)))} />
           </Field>
-          <Field label="Emoji (si pas de photo)">
-            <input className={INPUT} maxLength={16} value={q.emoji ?? ""} onChange={(e) => edit((x) => void ("price" in x && (x.emoji = e.target.value)))} />
-          </Field>
+          {!q.image && (
+            <Field label="Emoji">
+              <input className={INPUT} maxLength={16} value={q.emoji ?? ""} onChange={(e) => edit((x) => void ("price" in x && (x.emoji = e.target.value)))} />
+            </Field>
+          )}
         </div>
       ) : (
         <fieldset className="flex flex-col gap-2">
@@ -287,14 +290,58 @@ function UploadButton({ kind, label, onDone }: { kind: "audio" | "image"; label:
   );
 }
 
-function PhotoField({ url, optional, blurred, onChange }: { url?: string; optional: boolean; blurred: boolean; onChange: (url: string | undefined) => void }) {
+/** Vignette d'un objet de la mémoire : appuyer pour ajouter ou changer la photo. */
+function ObjectPhoto({ n, url, onChange }: { n: number; url?: string; onChange: (url: string | undefined) => void }) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <>
+      <label
+        title={url ? "Changer la photo" : "Ajouter une photo"}
+        className={`flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white/15 text-xl focus-within:ring-2 ${busy ? "animate-pulse opacity-50" : "cursor-pointer"}`}
+      >
+        {url ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={url} alt={`Photo ${n}`} className="h-full w-full object-cover" />
+        ) : (
+          <span aria-hidden>{busy ? "⏳" : "📷"}</span>
+        )}
+        <input
+          type="file"
+          accept="image/*"
+          aria-label={`${url ? "Changer" : "Ajouter"} la photo ${n}`}
+          className="sr-only"
+          disabled={busy}
+          onChange={async (e) => {
+            const file = e.target.files?.[0];
+            e.target.value = "";
+            if (!file) return;
+            setBusy(true);
+            try {
+              onChange(await uploadMedia("image", file, THUMB_SIDE));
+            } catch (err) {
+              alert((err as Error).message);
+            }
+            setBusy(false);
+          }}
+        />
+      </label>
+      {url && (
+        <button type="button" aria-label={`Retirer la photo ${n}`} title="Retirer la photo" className="text-xgrey shrink-0 px-1 font-bold" onClick={() => onChange(undefined)}>
+          ✕
+        </button>
+      )}
+    </>
+  );
+}
+
+function PhotoField({ url, hint, blurred, onChange }: { url?: string; hint: string; blurred: boolean; onChange: (url: string | undefined) => void }) {
   return (
     <div className="flex flex-wrap items-center gap-4">
       {url && (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={url} alt="Photo de la question" className="h-28 rounded-xl object-cover" />
       )}
-      <UploadButton kind="image" label={url ? "Changer la photo" : `Ajouter une photo${optional ? " (facultatif)" : ""}`} onDone={onChange} />
+      <UploadButton kind="image" label={url ? "Changer la photo" : `Ajouter une photo${hint}`} onDone={onChange} />
       {url && (
         <button className="text-xgrey underline" onClick={() => onChange(undefined)}>
           Retirer

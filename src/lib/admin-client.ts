@@ -37,18 +37,20 @@ export async function launchQuiz(quizId: string, isTest: boolean): Promise<strin
 const AUDIO_EXT = ["mp3", "m4a", "aac", "wav", "ogg"];
 const AUDIO_TYPE: Record<string, string> = { mp3: "audio/mpeg", m4a: "audio/mp4", aac: "audio/aac", wav: "audio/wav", ogg: "audio/ogg" };
 const MAX_MB = 20;
-const MAX_SIDE = 1600;
+/** Côté maximum d'une photo : pleine page, ou vignette (10 objets de mémoire à charger d'un coup). */
+export const PHOTO_SIDE = 1600;
+export const THUMB_SIDE = 500;
 
 /** Photo réduite et ré-enregistrée en JPEG : plus légère sur la télé, et sans
  *  les infos cachées du téléphone (lieu, date). */
-async function shrinkPhoto(file: File): Promise<Blob> {
+async function shrinkPhoto(file: File, side: number): Promise<Blob> {
   let bmp: ImageBitmap;
   try {
     bmp = await createImageBitmap(file);
   } catch {
     throw new Error("Photo illisible : utilise un fichier JPG ou PNG (pas HEIC)");
   }
-  const k = Math.min(1, MAX_SIDE / Math.max(bmp.width, bmp.height));
+  const k = Math.min(1, side / Math.max(bmp.width, bmp.height));
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(bmp.width * k);
   canvas.height = Math.round(bmp.height * k);
@@ -63,11 +65,11 @@ async function shrinkPhoto(file: File): Promise<Blob> {
 }
 
 /** Envoie une musique ou une photo ; renvoie son adresse. */
-export async function uploadMedia(kind: "audio" | "image", file: File): Promise<string> {
+export async function uploadMedia(kind: "audio" | "image", file: File, side = PHOTO_SIDE): Promise<string> {
   let ext = "jpg";
   let type = "image/jpeg";
   let blob: Blob = file;
-  if (kind === "image") blob = await shrinkPhoto(file);
+  if (kind === "image") blob = await shrinkPhoto(file, side);
   else {
     ext = file.name.split(".").pop()?.toLowerCase() ?? "";
     if (!AUDIO_EXT.includes(ext)) throw new Error(`Musique au format ${AUDIO_EXT.join(", ")} uniquement`);

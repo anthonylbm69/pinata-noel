@@ -26,10 +26,17 @@ export interface ChoiceQuestion {
   set?: number;
 }
 
+/** Objet à mémoriser : une photo, ou un emoji s'il n'y en a pas. */
+export interface MemoryObject {
+  emoji: string;
+  label: string;
+  image?: string;
+}
+
 /** Mémoire : une série d'objets à mémoriser, montrée avant ses questions. */
 export interface MemorySet {
   title: string;
-  objects: { emoji: string; label: string }[];
+  objects: MemoryObject[];
 }
 
 /** Juste prix : les joueurs tapent un prix en euros. */
@@ -114,7 +121,7 @@ export interface PublicRound {
   setCount?: number;
   setTitle?: string;
   /** Mémoire, phase intro uniquement (télé) : objets de la série en cours */
-  objects?: { emoji: string; label: string }[];
+  objects?: MemoryObject[];
   displayMs?: number;
 }
 
